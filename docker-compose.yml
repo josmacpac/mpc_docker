@@ -28,9 +28,11 @@ services:
       - ${MPC_ADMIN_PATH:-../admin_mpc}:/app/admin
       - ${MPC_CLIENTES_PATH:-../mpc_clientes}:/app/clientes
       - ${MPC_APP_CLIENTES_PATH:-../mpc_app_clientes}:/app/app-clientes
+      - ${MPC_LAVADO_PATH:-../lavado_app}:/app/lavado
       # node_modules propio del contenedor (musl/Alpine): evita que
       # npm install dentro del contenedor borre los bindings glibc del host.
       - app-clientes-node-modules:/app/app-clientes/node_modules
+      - lavado-node-modules:/app/lavado/node_modules
     environment:
       - API_URL=http://api:5000
       - VET_API_URL=${VET_API_URL:-http://localhost}
@@ -41,8 +43,10 @@ services:
       - ADMIN_SUPABASE_ANON_KEY=${ADMIN_SUPABASE_ANON_KEY}
       - CLIENTES_API_URL=${CLIENTES_API_URL:-http://localhost}
       - APP_CLIENTES_API_URL=${APP_CLIENTES_API_URL:-}
+      - LAVADO_API_URL=${LAVADO_API_URL:-}
       - DEPLOY_KEY=${DEPLOY_KEY:-}
     restart: unless-stopped
 
 volumes:
   app-clientes-node-modules:
+  lavado-node-modules:

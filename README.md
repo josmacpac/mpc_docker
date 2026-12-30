@@ -116,6 +116,7 @@ docker compose ps                 # estado
 | Panel Veterinario | http://localhost/vet/ |
 | Panel Administración | http://localhost/admin/ |
 | Portal Clientes | http://localhost/clientes/ |
+| Lavado | http://localhost/lavado/ |
 | API (proxy) | http://localhost/api/ |
 | API (directa) | http://localhost:5000/api/ |
 | Healthcheck API | http://localhost:5000/api/health |

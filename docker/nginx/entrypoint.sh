@@ -138,6 +138,67 @@ else
   echo "  ⚠ App Clientes: no montado en /app/app-clientes, saltando"
 fi
 
+
+# -------------------------------------------------------------------
+# 2c. Build de lavado (Vue 3 + Vite) — siempre fresco
+# -------------------------------------------------------------------
+echo ""
+echo "2c/3 Build de lavado..."
+
+if [ -f "/app/lavado/package.json" ]; then
+  need_install=0
+  if [ ! -d "/app/lavado/node_modules" ]; then
+    need_install=1
+  else
+    [ ! -d "/app/lavado/node_modules/@rolldown/binding-linux-x64-musl" ] && need_install=1
+    if [ -d "/app/lavado/node_modules/lightningcss-linux-x64-gnu" ] \
+       && [ ! -d "/app/lavado/node_modules/lightningcss-linux-x64-musl" ]; then
+      need_install=1
+    fi
+    if [ -f "/app/lavado/package-lock.json" ]; then
+      if [ ! -f "/app/lavado/node_modules/.package-lock.json" ] \
+         || [ "/app/lavado/package-lock.json" -nt "/app/lavado/node_modules/.package-lock.json" ]; then
+        echo "  -> Lavado: package-lock.json mas nuevo que node_modules instalado..."
+        need_install=1
+      fi
+    fi
+  fi
+  if [ "$need_install" = "1" ]; then
+    echo "  -> Lavado: instalando dependencias..."
+    if ! (cd /app/lavado && npm install --silent); then
+      echo "  [WARN] Lavado: npm install fallo"
+    fi
+  fi
+
+  if (
+    cd /app/lavado
+    if [ ! -d "node_modules" ]; then
+      echo "  -> Lavado: npm install..."
+      npm install --silent
+    fi
+    # VITE_API_URL vacio => same-origin (/api/lavado via proxy de este nginx)
+    VITE_API_URL="${LAVADO_API_URL-}" npm run build -- --base=/lavado/
+  ); then
+    echo "  -> Lavado: build OK"
+  else
+    echo "  [WARN] Lavado: build FALLO"
+  fi
+
+  if [ -f "/app/lavado/dist/index.html" ]; then
+    mkdir -p /usr/share/nginx/html/lavado
+    cp -r /app/lavado/dist/. /usr/share/nginx/html/lavado/
+    owner=$(stat -c %u:%g /app/lavado 2>/dev/null || true)
+    if [ -n "$owner" ]; then
+      chown -R "$owner" /app/lavado/dist /app/lavado/node_modules/.vite 2>/dev/null || true
+    fi
+    echo "  -> Lavado: dist copiado"
+  else
+    echo "  [WARN] Lavado: dist/ no disponible"
+  fi
+else
+  echo "  [WARN] Lavado: no montado en /app/lavado, saltando"
+fi
+
 # -------------------------------------------------------------------
 # 3. Copiar archivos estáticos a directorios de Nginx
 # -------------------------------------------------------------------
@@ -160,6 +221,17 @@ else
   echo "  → Clientes: dist/ no existe, creando placeholder"
   mkdir -p /usr/share/nginx/html/clientes
   echo "<h1>Clientes: build no disponible</h1>" > /usr/share/nginx/html/clientes/index.html
+fi
+
+# Lavado: copiar dist/ (ya construido arriba)
+if [ -d "/app/lavado/dist" ]; then
+  mkdir -p /usr/share/nginx/html/lavado
+  cp -r /app/lavado/dist/. /usr/share/nginx/html/lavado/
+  echo "  → Lavado: dist/ copiado"
+else
+  echo "  → Lavado: dist/ no existe, creando placeholder"
+  mkdir -p /usr/share/nginx/html/lavado
+  echo "<h1>Lavado: build no disponible</h1>" > /usr/share/nginx/html/lavado/index.html
 fi
 
 echo ""
